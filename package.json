@@ -1,0 +1,110 @@
+{
+  "name": "@webship.co/workspace-leaflet",
+  "version": "1.0.0",
+  "description": "Leaflet for Webship Workspace: the builder (`cmd-leaflet-project.sh`, a site of pages with maps on the Leaflet map library, and with --install the test app of the step pack: six capitals with popups and tooltips, GeoJSON shapes, a layers control and a page with two maps, served by its small server with tiles it draws itself) and the CLI tool that runs npm, a restart, the log and the files it serves in its container in every sites folder, the Leaflet step pack wired into the testing setup, and its AI items in their folders: two agents, a skill, a command and two prompts.",
+  "main": "dist/src/index.js",
+  "types": "dist/src/index.d.ts",
+  "license": "ISC",
+  "funding": {
+    "type": "individual",
+    "url": "https://webship.co/sponsor"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/webship/workspace-leaflet.git"
+  },
+  "files": [
+    "dist/src",
+    "ai",
+    "commands",
+    "features",
+    "scripts",
+    "testing",
+    "README.md",
+    "i18n"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepare": "npm run build",
+    "test": "npm run build && node --test dist/tests/*.test.js",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "i18n": "node ${WORKSPACE_APP:-node_modules/@webship.co/workspace/core/workspace-app}/i18n-extract.mts --dir ."
+  },
+  "workspacePlugin": {
+    "name": "leaflet",
+    "label": "Leaflet",
+    "summary": "A builder for sites with Leaflet maps (the test app of its step pack, with tiles it draws itself), and the tools of its container",
+    "needs": [
+      [
+        "dev",
+        "test",
+        "sandboxes",
+        "demos"
+      ],
+      "ai-agents",
+      "ai-skills",
+      "ai-commands",
+      "ai-prompts"
+    ],
+    "commands": {
+      "types": [
+        "sites"
+      ],
+      "workspaces": [
+        "dev",
+        "test",
+        "sandboxes",
+        "demos"
+      ],
+      "files": [
+        "commands/cmd-leaflet-project.sh",
+        "commands/cmd-tools-leaflet-cli.sh"
+      ]
+    },
+    "scripts": {
+      "functions": [
+        "scripts/functions/fun-leaflet.sh"
+      ],
+      "args": [
+        "scripts/args/arg-leaflet.sh",
+        "scripts/args/arg-leaflet-cli.sh"
+      ],
+      "machine": [
+        "testing/site.feature"
+      ]
+    },
+    "ai": {
+      "agents": [
+        "ai/agents/leaflet-site-builder.md",
+        "ai/agents/leaflet-tester.md"
+      ],
+      "skills": [
+        "ai/skills/leaflet-scenarios"
+      ],
+      "commands": [
+        "ai/commands/leaflet-test.md"
+      ],
+      "prompts": [
+        "ai/prompts/leaflet-build-and-test.md",
+        "ai/prompts/leaflet-scenarios-for-an-area.md"
+      ]
+    },
+    "features": [
+      "features/leaflet.feature"
+    ],
+    "translations": {
+      "ar": "i18n/ar.json"
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@webship.co/workspace-plugin-api": "^1.0.16",
+    "typescript": "^5.9.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
