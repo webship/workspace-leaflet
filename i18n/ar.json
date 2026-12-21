@@ -1,0 +1,12 @@
+{
+  "--install` from a sites folder (dev, test, sandboxes, demos):": "--install` من مجلد مواقع (dev وtest وsandboxes وdemos):",
+  "` runs npm in its folder of the web container,": "` يشغّل npm في مجلده داخل حاوية الويب،",
+  "` says what the site is; `--npm": "` يعرض ما هو الموقع؛ `--npm",
+  "` sets up webship-js with the Leaflet step pack; `--run` runs the suite.": "` يُعدّ webship-js مع حزمة خطوات Leaflet؛ و`--run` يشغّل مجموعة الاختبارات.",
+  "`bash cmd-leaflet-project.sh": "`bash cmd-leaflet-project.sh",
+  "`bash cmd-tools-leaflet-cli.sh": "`bash cmd-tools-leaflet-cli.sh",
+  "`bash cmd-tools-testing.sh": "`bash cmd-tools-testing.sh",
+  "in a DDEV project of type generic (the web container capped at 1 GB), served at https://": "في مشروع DDEV من النوع generic (حاوية الويب محدودة بـ 1 GB)، يُقدَّم على https://",
+  "Leaflet": "Leaflet",
+  "A builder for sites with Leaflet maps (the test app of its step pack, with tiles it draws itself), and the tools of its container": "منشئ لمواقع فيها خرائط Leaflet (تطبيق الاختبار من حزمة خطواته، بمربعات خرائط يرسمها بنفسه)، وأدوات حاويته"
+}
