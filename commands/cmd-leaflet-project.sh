@@ -22,7 +22,7 @@ distribution_name="leaflet";
 distribution_title="Leaflet";
 distribution_webroot="";
 
-ARGPARSE_DESCRIPTION="Build an ${distribution_title} project in __WORKSPACE__"
+ARGPARSE_DESCRIPTION="Build a site of pages with ${distribution_title} maps in __WORKSPACE__"
 # The args file comes with the plugin: core/scripts/plugins/leaflet/ is where plugins.sh --install puts it.
 source ${WORKSPACE_SCRIPTS}/plugins/leaflet/args/arg-leaflet.sh || exit 1 ;
 
