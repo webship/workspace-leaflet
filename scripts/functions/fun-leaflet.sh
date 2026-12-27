@@ -409,9 +409,9 @@ PYEOF
   fi
 }
 
-# One ddev config, start, restart or delete at a time on this machine: each one can recreate DDEV's shared router, and two at
-# once can leave it removed, taking every *.ddev.site address down. The lock is the one the dashboard and the core's
-# ddev wrapper hold (WORKSPACE_DDEV_LOCK names another file); a caller that holds it already says so with
+# One ddev config, start, restart or delete at a time on this machine: each one can recreate DDEV's shared router,
+# and two at once can leave it removed, taking every *.ddev.site address down. The lock is the one the dashboard and
+# the core's ddev wrapper hold (WORKSPACE_DDEV_LOCK names another file); a caller that holds it already says so with
 # DDEV_ROUTER_LOCK_HELD, and then it is not taken again. The wait for it is plugin_leaflet_lock_wait seconds
 # (core/config/plugin.leaflet.settings.yml, 1800 by default). With no flock on the machine the command runs as before.
 function leaflet_ddev_locked() {
