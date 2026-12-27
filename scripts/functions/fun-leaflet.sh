@@ -90,9 +90,9 @@ YAMLEOF
   cat > "${project_path}/.ddev/leaflet-serve.sh" <<SHEOF
 #!/usr/bin/env bash
 # Serves the site on port ${LEAFLET_PORT} with the small server of the step pack (node:http only; it draws the map
-# tiles itself and keeps nothing). It waits for the map library rather than fail. Written by the Leaflet builder of
-# the workspace.
-cd /var/www/html && [ -f node_modules/leaflet/dist/leaflet.js ] && [ -f serve.mjs ] || { sleep 5; exit 1; }
+# tiles itself and keeps nothing). Before the map library is installed it stops at once: the builder starts it again
+# when the files are in. Written by the Leaflet builder of the workspace.
+cd /var/www/html && [ -f node_modules/leaflet/dist/leaflet.js ] && [ -f serve.mjs ] || exit 1
 export PORT=${LEAFLET_PORT} HOST=0.0.0.0 ROOT=/var/www/html
 exec node serve.mjs
 SHEOF
@@ -115,16 +115,15 @@ function leaflet_restart() {
   ddev exec "supervisorctl restart webextradaemons:app >/dev/null 2>&1; true" < /dev/null ;
 }
 
-# Wait until the site's server answers on its own port.
+# Wait until the site's server answers on its own port: curl asks again every two seconds until it answers, for up to
+# plugin_leaflet_wait seconds (core/config/plugin.leaflet.settings.yml, 240 by default).
 function leaflet_wait() {
-  local attempt ;
-  for attempt in $(seq 1 120) ; do
-    if ddev exec "curl -fsS -o /dev/null http://127.0.0.1:${LEAFLET_PORT}/api/health" < /dev/null > /dev/null 2>&1 ; then
-      return 0 ;
-    fi
-    sleep 2 ;
-  done
-  echo "The site did not answer; the last lines of the web container:" ;
+  local limit="${plugin_leaflet_wait:-240}" ;
+  [[ "${limit}" =~ ^[1-9][0-9]*$ ]] || limit=240 ;
+  if ddev exec "curl -fsS -o /dev/null --retry ${limit} --retry-delay 2 --retry-all-errors --retry-max-time ${limit} --max-time 10 http://127.0.0.1:${LEAFLET_PORT}/api/health" < /dev/null > /dev/null 2>&1 ; then
+    return 0 ;
+  fi
+  echo "The site did not answer within ${limit} s; the last lines of the web container:" ;
   ddev logs -s web --tail 40 < /dev/null 2>&1 | tail -40 ;
   return 1 ;
 }
@@ -228,16 +227,16 @@ function leaflet_build() {
 
   cd ${WORKSPACE_ROOT}/${doc_name} || exit 1 ;
 
-  drop_database ;
+  leaflet_ddev_locked drop_database ;
   rm -rf "${PROJECT_NAME}" ;
   mkdir -p "${PROJECT_NAME}" ;
   cd "${project_path}" || exit 1 ;
 
   # A generic web server with no database container: the site's own server answers.
-  ddev config --project-type=generic --webserver-type=generic --docroot="" --project-name=${PROJECT_NAME} \
+  leaflet_ddev_locked ddev config --project-type=generic --webserver-type=generic --docroot="" --project-name=${PROJECT_NAME} \
     --omit-containers=db --nodejs-version=$(ddev_nodejs_version) < /dev/null || exit 1 ;
   leaflet_write_ddev_config "${project_path}" "${release}" || exit 1 ;
-  ddev_up start -y || exit 1 ;
+  leaflet_ddev_locked ddev_up start -y || exit 1 ;
 
   leaflet_add_app "${project_path}" "${release}" "${INSTALL}" || exit 1 ;
   leaflet_install_and_serve || exit 1 ;
@@ -280,7 +279,7 @@ function leaflet_cli_tool() {
   leaflet_enter_project || exit 1 ;
 
   if ! ddev describe -j 2>/dev/null | grep -q '"status":"running"' ; then
-    ddev start -y < /dev/null || exit 1 ;
+    leaflet_ddev_locked ddev start -y < /dev/null || exit 1 ;
   fi
 
   if [ ! "${NPM}" == '_none_' ] ; then
@@ -408,4 +407,30 @@ PYEOF
   if ! leaflet_is_installed "${project_path}" ; then
     echo "  the site was built without --install: it has none of the step pack's pages, and site.feature needs them" ;
   fi
+}
+
+# One ddev config, start, restart or delete at a time on this machine: each one can recreate DDEV's shared router, and two at
+# once can leave it removed, taking every *.ddev.site address down. The lock is the one the dashboard and the core's
+# ddev wrapper hold (WORKSPACE_DDEV_LOCK names another file); a caller that holds it already says so with
+# DDEV_ROUTER_LOCK_HELD, and then it is not taken again. The wait for it is plugin_leaflet_lock_wait seconds
+# (core/config/plugin.leaflet.settings.yml, 1800 by default). With no flock on the machine the command runs as before.
+function leaflet_ddev_locked() {
+  local lock="${WORKSPACE_DDEV_LOCK:-${WORKSPACE_ROOT}/.ddev-router.lock}" wait="${plugin_leaflet_lock_wait:-1800}" fd rc ;
+  [[ "${wait}" =~ ^[0-9]+$ ]] || wait=1800 ;
+  if [ -n "${DDEV_ROUTER_LOCK_HELD:-}" ] || ! command -v flock > /dev/null 2>&1 || ! { exec {fd}>> "${lock}" ; } 2> /dev/null ; then
+    "$@" ;
+    return $? ;
+  fi
+  if ! flock -x -n "${fd}" ; then
+    echo "Waiting for another ddev config or start on this machine to finish (${lock})." ;
+    if ! flock -x -w "${wait}" "${fd}" ; then
+      exec {fd}>&- ;
+      echo "The ddev lock ${lock} was not free after ${wait} s." ;
+      return 1 ;
+    fi
+  fi
+  ( exec {fd}>&- ; export DDEV_ROUTER_LOCK_HELD=1 ; "$@" ) ;
+  rc=$? ;
+  exec {fd}>&- ;
+  return ${rc} ;
 }
